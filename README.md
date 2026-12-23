@@ -85,8 +85,8 @@ The **passage scorer** checks longer drafts. We measured the share of machine-wr
 
 With exactly 17 human flags each on the six sources, Slop Sans caught 1,127 passages and EcoGPT caught 1,129. With three each on the reserve, Slop Sans caught 426 and EcoGPT caught 164. The reserve tests new documents from a familiar corpus. The editor uses a fixed threshold that flagged 47 of 1,850 human passages across the six sources. Neither a score nor an underline establishes authorship.
 
-[Training and evaluation methods](DESIGN.md) · [Benchmark results](eval/ranking.json) · [Film download](dist/Less.mp4) · [English captions](dist/Less.vtt)
+[Training and evaluation methods](DESIGN.md) · [Benchmark results](eval/ranking.json) · [Display P3 film download](dist/Less.mp4) · [English captions](dist/Less.vtt)
 
 ## Credits
 
-Slop Sans uses [Inter](https://github.com/rsms/inter) outlines under the [SIL Open Font License](dist/OFL.txt). Keep the [EcoGPT attribution license](dist/EcoGPT-LICENSE.txt) and [third-party notices](dist/ThirdPartyNotices.txt) with redistributed files. The film uses a fictional example. Music by Punch Deck, [“Flow State”](https://punchdeck.bandcamp.com/track/flow-state) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), edited for timing and volume.
+Slop Sans uses [Inter](https://github.com/rsms/inter) outlines under the [SIL Open Font License](dist/OFL.txt). Keep the [EcoGPT attribution license](dist/EcoGPT-LICENSE.txt) and [third-party notices](dist/ThirdPartyNotices.txt) with redistributed files. The film shows three fictional launches. Music by Punch Deck, [“Flow State”](https://punchdeck.bandcamp.com/track/flow-state) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), edited for timing and volume.
