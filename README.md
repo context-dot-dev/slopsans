@@ -90,3 +90,17 @@ With exactly 17 human flags each on the six sources, Slop Sans caught 1,127 pass
 ## Credits
 
 Slop Sans uses [Inter](https://github.com/rsms/inter) outlines under the [SIL Open Font License](dist/OFL.txt). Keep the [EcoGPT attribution license](dist/EcoGPT-LICENSE.txt) and [third-party notices](dist/ThirdPartyNotices.txt) with redistributed files. The film uses a fictional example and synthetic narration.
+
+## Citation
+
+If you use Slop Sans or its benchmark results in your work, please cite **Michael Ryaboy** at [Context.dev](https://context.dev).
+
+```bibtex
+@misc{ryaboy2026slopsans,
+  author = {Ryaboy, Michael},
+  title  = {{Slop Sans}: A Font That Underlines {AI} Clichés as You Type},
+  year   = {2026},
+  url    = {https://github.com/context-dot-dev/slopsans},
+  note   = {Context.dev}
+}
+```

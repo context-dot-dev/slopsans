@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use Slop Sans or its benchmark results in your work, please cite Michael Ryaboy at Context.dev."
+type: software
+title: "Slop Sans: A Font That Underlines AI Clichés as You Type"
+authors:
+  - given-names: Michael
+    family-names: Ryaboy
+    affiliation: Context.dev
+url: "https://slopsans.vercel.app/"
+repository-code: "https://github.com/context-dot-dev/slopsans"
