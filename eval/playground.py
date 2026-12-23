@@ -131,5 +131,9 @@ with sync_playwright() as pw:
     page.goto(url + "/film")
     page.locator("video").evaluate("v=>{v.muted=true;return v.play()}")
     page.wait_for_function("document.querySelector('video').currentTime>0.25")
-    assert page.evaluate("document.querySelector('video').duration") == 74
+    assert page.evaluate("document.querySelector('video').duration") == 33
+    assert page.locator("video track").get_attribute("src") == "/Less.vtt"
+    page.locator("video").evaluate("v=>{v.pause();v.currentTime=22.6}")
+    page.wait_for_function("!document.querySelector('video').seeking")
+    page.screenshot(path=out / "film.png")
     browser.close()

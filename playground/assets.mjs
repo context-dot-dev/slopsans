@@ -6,8 +6,8 @@ for (const file of [
   'SlopSans.ttf',
   'OFL.txt',
   'EcoGPT-LICENSE.txt',
-  'Spare-Key.mp4',
-  'Spare-Key.vtt',
+  'Less.mp4',
+  'Less.vtt',
   'poster.jpg',
 ]) {
   await copyFile('../dist/' + file, 'public/' + file);

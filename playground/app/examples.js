@@ -1,13 +1,13 @@
 export const examples = {
   'Launch post': {
-    title: 'Meet Daylight',
-    text: `In today’s fast-paced world, staying on top of your schedule can feel like a full-time job.
+    title: 'Our launch post',
+    text: `We’re thrilled to announce a game-changing new font!
 
-That’s why we’re thrilled to announce Daylight, a game changer for busy teams. It’s not just a calendar. It’s a whole new way to take back your time.
+In today’s fast-paced world, it can be hard to make your writing stand out from the crowd.
 
-Last Tuesday, our designer had six meetings before lunch. Daylight moved four of them into a single afternoon and left her a three-hour stretch to finish the new booking screen.
+Here’s the thing. We asked AI to write this post. Then we set it in Slop Sans and saw the red lines.
 
-The best part? You can get started for free.`,
+We made a font. It underlines AI clichés.`,
   },
   'Work email': {
     title: 'A quick follow-up',
@@ -23,12 +23,10 @@ Thanks,
 Sam`,
   },
   'Personal essay': {
-    title: 'Spare key',
-    text: `I found a spare key in the pocket of Dad’s old coat. The tag still had our address on it, in his handwriting.
+    title: 'The 6:42',
+    text: `I’ve taken the same train to work for six years. Yesterday the driver got on the intercom to say he was retiring.
 
-I wanted to take a moment to tell you how much that meant to me.
-
-Actually, I just stood there with my hand in my pocket for a while.`,
+I wanted to take a moment to thank him. By the time I got to the front of the platform, there was a line of people waiting to shake his hand.`,
   },
   'Product update': {
     title: 'What changed on Tuesday',

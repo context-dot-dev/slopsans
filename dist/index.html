@@ -45,9 +45,9 @@ video{display:block;margin:18px 0 6px;width:100%;aspect-ratio:16/9;background:#1
 @media(max-width:450px){body{padding:24px 4vw}#examples{display:flex;flex-wrap:wrap}#examples button{padding:8px}h1{font-size:29px}}
 </style>
 <header><h1><span>Slop</span> Sans</h1><a href="SlopSans.ttf" download><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 1v10m-4-4 4 4 4-4M1 11v4h14v-4"/></svg>Download TTF</a></header>
-<p>A font that underlines AI clichés as you type. Try editing the note below.</p>
+<p>A font that underlines AI clichés as you type. Try editing the launch post below.</p>
 <main>
-<nav><div id="examples"><button>Note</button><button>Email</button><button>Social</button><button>Tech</button></div>
+<nav><div id="examples"><button>Post</button><button>Email</button><button>Social</button><button>Tech</button></div>
 <label><input type="checkbox" checked>Underlines</label></nav>
 <div id="editor" contenteditable="plaintext-only" role="textbox" aria-label="Try Slop Sans" aria-multiline="true" spellcheck="false" data-hint="Type or paste your text here…"></div>
 <footer><label>Score with <select id="model"><option value="rank">Font</option><option value="font">Font · probability</option><option value="combined">Font + local classifier</option><option value="conservative">Font · conservative</option><option value="neural">MiniLM · separate model</option></select></label><output aria-live="polite">Paste 45+ words for a style check.</output><button id="erase">Clear text</button></footer>
@@ -55,17 +55,17 @@ video{display:block;margin:18px 0 6px;width:100%;aspect-ratio:16/9;background:#1
 <footer><span>Style cues can’t prove authorship. <span id="risk"></span></span><a href="SlopSans.woff2" download>Get WOFF2</a></footer>
 <small>Distilled from <a href="https://huggingface.co/ecogpt/dualdet-v3-9b">DualDet-v3-9B</a> by <a href="https://ecogpt.com">EcoGPT</a>. All scorers run offline. Only the font controls underlines.</small>
 <details id="film">
-<summary>Watch Spare Key · 1:14</summary>
-<video controls playsinline preload="none" poster="poster.jpg" aria-label="Spare Key, a Slop Sans demo">
-<source src="Spare-Key.mp4" type="video/mp4">
-<track kind="captions" srclang="en" label="English" src="Spare-Key.vtt">
+<summary>Watch the launch film · 0:33</summary>
+<video controls playsinline preload="none" poster="poster.jpg" aria-label="Less, a Slop Sans demo">
+<source src="Less.mp4" type="video/mp4">
+<track kind="captions" srclang="en" label="English" src="Less.vtt">
 </video>
-<small>Fictional example with synthetic narration. <a href="Spare-Key.vtt" download>Download captions</a></small>
+<small>Fictional example with synthetic voices. <a href="Less.vtt" download>Download captions</a></small>
 </details>
 <script src="combined.js"></script>
 <script>
 const samples = [
-  "Dear Dad,\nI want to express my heartfelt gratitude for your unwavering support.",
+  "We’re thrilled to announce\na game-changing new font!\n\nIt underlines AI clichés.",
   "Hi Sam,\nI hope this email finds you well. I’m reaching out to explore potential synergies between our teams.",
   "Here’s the thing.\nWe shipped in two days with a team of three. Let that sink in.",
   "In this guide, we’ll explore how to build a REST API. A REST API is a powerful tool that allows different applications to communicate with each other. By leveraging the power of HTTP, developers can connect an inventory database to a store, send order updates, and keep customer records in sync."
