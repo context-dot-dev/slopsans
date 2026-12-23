@@ -7,7 +7,7 @@
 
 <p align="center">
   <a href="https://slopsans.vercel.app/"><strong>Open editor</strong></a> ·
-  <a href="https://slopsans.vercel.app/film/">Watch the launch film (0:33)</a> ·
+  <a href="https://slopsans.vercel.app/film/">Watch the launch film (0:24)</a> ·
   <a href="#install">Install</a> ·
   <a href="#benchmarks">Benchmarks</a> ·
   <a href="DESIGN.md">How it works</a>
@@ -89,4 +89,4 @@ With exactly 17 human flags each on the six sources, Slop Sans caught 1,127 pass
 
 ## Credits
 
-Slop Sans uses [Inter](https://github.com/rsms/inter) outlines under the [SIL Open Font License](dist/OFL.txt). Keep the [EcoGPT attribution license](dist/EcoGPT-LICENSE.txt) and [third-party notices](dist/ThirdPartyNotices.txt) with redistributed files. The film shows three fictional launches. Music by Punch Deck, [“Flow State”](https://punchdeck.bandcamp.com/track/flow-state) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), edited for timing and volume.
+Slop Sans uses [Inter](https://github.com/rsms/inter) outlines under the [SIL Open Font License](dist/OFL.txt). Keep the [EcoGPT attribution license](dist/EcoGPT-LICENSE.txt) and [third-party notices](dist/ThirdPartyNotices.txt) with redistributed files. Music by Punch Deck, [“Flow State”](https://punchdeck.bandcamp.com/track/flow-state) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), edited for timing and volume.

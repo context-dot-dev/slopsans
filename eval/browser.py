@@ -68,7 +68,7 @@ with sync_playwright() as pw:
             "document.querySelector('video')?.readyState >= 1", timeout=4500
         )
         assert page.locator("video").is_visible()
-        assert abs(page.locator("video").evaluate("v=>v.duration") - 33) < 0.1
+        assert abs(page.locator("video").evaluate("v=>v.duration") - 24) < 0.1
         page.get_by_text("Watch the launch film", exact=False).first.click()
         assert not page.locator("video").is_visible()
         page.get_by_role("button", name="Post", exact=True).click()
