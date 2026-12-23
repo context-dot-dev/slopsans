@@ -89,4 +89,4 @@ With exactly 17 human flags each on the six sources, Slop Sans caught 1,127 pass
 
 ## Credits
 
-Slop Sans uses [Inter](https://github.com/rsms/inter) outlines under the [SIL Open Font License](dist/OFL.txt). Keep the [EcoGPT attribution license](dist/EcoGPT-LICENSE.txt) and [third-party notices](dist/ThirdPartyNotices.txt) with redistributed files. The film uses a fictional example and synthetic voices.
+Slop Sans uses [Inter](https://github.com/rsms/inter) outlines under the [SIL Open Font License](dist/OFL.txt). Keep the [EcoGPT attribution license](dist/EcoGPT-LICENSE.txt) and [third-party notices](dist/ThirdPartyNotices.txt) with redistributed files. The film uses a fictional example. Music by Punch Deck, [“Flow State”](https://punchdeck.bandcamp.com/track/flow-state) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), edited for timing and volume.
