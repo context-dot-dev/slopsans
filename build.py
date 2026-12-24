@@ -109,10 +109,10 @@ def underlines(font, glyphs):
     font["CPAL"] = buildCPAL([[(0.98, 0.17, 0.25, 1.0)]])
 
 
-def record(index):
+def record(index, lookup=0):
     action = ot.SubstLookupRecord()
     action.SequenceIndex = index
-    action.LookupListIndex = 0
+    action.LookupListIndex = lookup
     return action
 
 
@@ -127,40 +127,131 @@ def rule(seq, before=False, after=False):
     return r
 
 
-def dictionary(font, groups, words, letters):
-    # Format 2 shares case classes. Word-boundary exceptions run before each match.
-    codes = {c: i + 1 for i, c in enumerate(groups)}
-    inputs = ot.ClassDef()
-    inputs.classDefs = {g: codes[c] for c, names in groups.items() for g in names}
-    boundary = ot.ClassDef()
-    boundary.classDefs = {g: 1 for g in letters}
+def single(mapping):
+    sub = ot.SingleSubst()
+    sub.mapping = mapping
+    return buildLookup([sub], table="GSUB")
 
-    def table(batch):
-        t = ot.ChainContextSubst()
-        t.Format = 2
-        t.InputClassDef = inputs
-        t.BacktrackClassDef = t.LookAheadClassDef = boundary
-        t.Coverage = buildCoverage(
-            [g for c in {w[0] for w in batch} for g in groups[c]],
-            font.getReverseGlyphMap(),
+
+def tag_letters(font, glyphs, suffix):
+    tags = {}
+    for g in sorted(glyphs):
+        alias = f"{g}.start{suffix}"
+        font["glyf"][alias] = font["glyf"][g]
+        font["hmtx"][alias] = font["hmtx"][g]
+        tags[g] = alias
+    return tags
+
+
+def classes(groups):
+    result = ot.ClassDef()
+    result.classDefs = {
+        g: i for i, names in enumerate(groups.values(), 1) for g in names
+    }
+    return result
+
+
+def context(font, groups, letters, coverage):
+    table = ot.ChainContextSubst()
+    table.Format = 2
+    table.InputClassDef = classes(groups)
+    table.BacktrackClassDef = ot.ClassDef()
+    table.BacktrackClassDef.classDefs = {g: 1 for g in letters}
+    table.Coverage = buildCoverage(coverage, font.getReverseGlyphMap())
+    table.ChainSubClassSet = [None] * (len(groups) + 1)
+    return table
+
+
+def candidates(font, groups, letters, prefixes, lookups=None):
+    # Only the first letter is input. Consuming the prefix would hide overlaps.
+    # Split the large dictionary index by initial pair to bound linear scans.
+    if lookups is not None:
+        branches = {}
+        for prefix, lookup in prefixes.items():
+            branches.setdefault(prefix[:2], {})[prefix] = lookup
+        prefixes = {}
+        for key, branch in branches.items():
+            prefixes[key] = len(lookups)
+            lookups.append(candidates(font, groups, letters, branch))
+    codes = {c: i + 1 for i, c in enumerate(groups)}
+    table = context(
+        font, groups, letters, {g for prefix in prefixes for g in groups[prefix[0]]}
+    )
+    table.LookAheadClassDef = table.InputClassDef
+    for prefix, lookup in sorted(prefixes.items()):
+        first = codes[prefix[0]]
+        if not table.ChainSubClassSet[first]:
+            group = ot.ChainSubClassSet()
+            group.ChainSubClassRule = [rule([first], before=True)]
+            table.ChainSubClassSet[first] = group
+        r = rule([first])
+        r.LookAhead = [codes[c] for c in prefix[1:]]
+        r.SubstLookupRecord = [record(0, lookup)]
+        table.ChainSubClassSet[first].ChainSubClassRule.append(r)
+    return buildLookup([table], table="GSUB", extension=True)
+
+
+def batches(words):
+    # A phrase and all its extensions must share a bucket for longest-first
+    # matching. Stop at a terminal even if the prefix would otherwise be longer.
+    buckets = {}
+    for word in sorted(words):
+        prefix = next((word[:n] for n in range(1, 10) if word[:n] in words), word[:10])
+        buckets.setdefault(prefix, []).append(word)
+    batch = {}
+    size = 0
+    for prefix, entries in buckets.items():
+        if size and size + len(entries) > 64:
+            yield batch
+            batch, size = {}, 0
+        batch[prefix] = entries
+        size += len(entries)
+    yield batch
+
+
+def dictionary(font, groups, words, letters, lookups):
+    # A temporary start glyph selects just the subtables for its prefix.
+    # Inside phrases and at word boundaries it still counts as the same letter.
+    codes = {c: i + 1 for i, c in enumerate(groups)}
+    marked = {c: list(names) for c, names in groups.items()}
+    prefixes, restore, tables = {}, {}, []
+    for i, batch in enumerate(batches(words)):
+        initials = sorted({s[0] for s in batch})
+        tag = tag_letters(font, [g for c in initials for g in groups[c]], i)
+        for c in initials:
+            marked[c].extend(tag[g] for g in groups[c])
+        restore.update({alias: g for g, alias in tag.items()})
+        prefixes.update(dict.fromkeys(batch, len(lookups)))
+        lookups.append(single(tag))
+        entries = sorted(
+            (w for bucket in batch.values() for w in bucket), key=lambda w: (-len(w), w)
         )
-        t.ChainSubClassSet = [None] * (len(groups) + 1)
-        for word in batch:
+        for start in range(0, len(entries), 95):
+            tables.append((list(tag.values()), entries[start : start + 95]))
+
+    font.getReverseGlyphMap(rebuild=True)
+    paint = lookups[0].SubTable[0].mapping
+    paint.update({alias: paint[g] for alias, g in restore.items()})
+    boundary = letters | set(restore)
+
+    def table(coverage, entries):
+        t = context(font, marked, boundary, coverage)
+        t.LookAheadClassDef = t.BacktrackClassDef
+        for word in entries:
             seq = [codes[c] for c in word]
             if not t.ChainSubClassSet[seq[0]]:
                 group = ot.ChainSubClassSet()
-                group.ChainSubClassRule = [rule(seq[:1], before=True)]
+                group.ChainSubClassRule = []
                 t.ChainSubClassSet[seq[0]] = group
             rules = t.ChainSubClassSet[seq[0]].ChainSubClassRule
             rules.extend([rule(seq, after=True), rule(seq)])
         return t
 
-    ordered = sorted(words, key=lambda w: (w[0], -len(w), w))
-    return buildLookup(
-        [table(ordered[i : i + 95]) for i in range(0, len(ordered), 95)],
-        table="GSUB",
-        extension=True,
-    )
+    return [
+        candidates(font, groups, boundary, prefixes, lookups),
+        buildLookup([table(*args) for args in tables], table="GSUB", extension=True),
+        single(restore),
+    ]
 
 
 CUES = [
@@ -184,45 +275,7 @@ CUES = [
 ]
 
 
-def features(groups, letters):
-    names = sorted(set().union(*groups.values()))
-
-    def fmt(chars):
-        return " ".join("@c" + str(list(groups).index(c)) for c in chars)
-
-    yield "languagesystem DFLT dflt; languagesystem latn dflt;"
-    yield "feature ss01 { pos space 1; } ss01;"
-    yield "feature ss02 { pos space 2; } ss02;"
-    yield "feature ss03 { pos space 3; } ss03;"
-    for i, group in enumerate(groups.values()):
-        yield f"@c{i} = [{' '.join(group)}];"
-    yield "@word = [" + " ".join(sorted(letters)) + "];"
-    yield "@gap = [@word space hyphen quotesingle quoteright];"
-    yield (
-        "lookup Paint { sub ["
-        + " ".join(names)
-        + "] by ["
-        + " ".join(n + ".flag" for n in names)
-        + "]; } Paint;"
-    )
-    yield "feature calt { lookup Contrast useExtension {"
-    yield "ignore sub @word @word';"
-
-    def guard(phrase, suffix):
-        first, rest = fmt(phrase).split(" ", 1)
-        return f"ignore sub {first}' {rest} {suffix};"
-
-    for cue in CUES:
-        if cue[-1].isalpha():
-            yield guard(cue, fmt(" ") + " @word")
-
-    def mark(pattern):
-        tokens = pattern.split()
-        yield "ignore sub " + " ".join(t + "'" for t in tokens) + " @word;"
-        yield "sub " + " ".join(t + "' lookup Paint" for t in tokens) + ";"
-
-    for cue in CUES:
-        yield from mark(fmt(cue))
+def contrasts():
     for prefix, suffix in [
         ("it's", "it's"),
         ("it is", "it is"),
@@ -233,12 +286,7 @@ def features(groups, letters):
     ]:
         for sep in [", ", ". ", " — "]:
             for length in range(1, 33):
-                yield from mark(
-                    fmt(prefix + " not just ")
-                    + " "
-                    + "@gap " * length
-                    + fmt(sep + suffix)
-                )
+                yield prefix + " not just ", length, sep + suffix
     for prefix, suffix in [
         ("you don't need more ", ", you need"),
         ("that's where ", " comes into play"),
@@ -253,7 +301,54 @@ def features(groups, letters):
         ("it's not ", ". it's"),
     ]:
         for length in range(2, 29):
-            yield from mark(fmt(prefix) + " " + "@gap " * length + fmt(suffix))
+            yield prefix, length, suffix
+
+
+def features(groups, letters, tags):
+    names = sorted(set().union(*groups.values()))
+
+    def fmt(chars):
+        return " ".join("@c" + str(list(groups).index(c)) for c in chars)
+
+    yield "languagesystem DFLT dflt; languagesystem latn dflt;"
+    yield "feature ss01 { pos space 1; } ss01;"
+    yield "feature ss02 { pos space 2; } ss02;"
+    yield "feature ss03 { pos space 3; } ss03;"
+    for i, group in enumerate(groups.values()):
+        if group[0] in tags:
+            yield f"@start{i} = [{' '.join(tags[g] for g in group)}];"
+            group = group + [tags[g] for g in group]
+        yield f"@c{i} = [{' '.join(group)}];"
+    yield "@word = [" + " ".join(sorted(letters | set(tags.values()))) + "];"
+    yield "@gap = [@word space hyphen quotesingle quoteright];"
+    yield (
+        "lookup Paint { sub ["
+        + " ".join(names)
+        + "] by ["
+        + " ".join(n + ".flag" for n in names)
+        + "]; } Paint;"
+    )
+    yield "feature calt { lookup Contrast useExtension {"
+
+    def guard(phrase, suffix):
+        first, rest = fmt(phrase).split(" ", 1)
+        first = first.replace("@c", "@start")
+        return f"ignore sub {first}' {rest} {suffix};"
+
+    for cue in CUES:
+        if cue[-1].isalpha():
+            yield guard(cue, fmt(" ") + " @word")
+
+    def mark(pattern):
+        tokens = pattern.split()
+        tokens[0] = tokens[0].replace("@c", "@start")
+        yield "ignore sub " + " ".join(t + "'" for t in tokens) + " @word;"
+        yield "sub " + " ".join(t + "' lookup Paint" for t in tokens) + ";"
+
+    for cue in CUES:
+        yield from mark(fmt(cue))
+    for prefix, length, suffix in contrasts():
+        yield from mark(fmt(prefix) + " " + "@gap " * length + fmt(suffix))
     yield "} Contrast; } calt;"
     yield "@run = [" + " ".join(names) + "];"
     yield "feature calt { lookup KeepContext { sub @run @run' by @run; } KeepContext; } calt;"
@@ -275,18 +370,40 @@ def main():
     }
     letters = {g for c in ascii_lowercase for g in groups[c]}
     underlines(font, set().union(*groups.values()))
+    tagged = tag_letters(font, letters, "")
     font.getReverseGlyphMap(rebuild=True)
-    addOpenTypeFeaturesFromString(font, "\n".join(features(groups, letters)))
+    addOpenTypeFeaturesFromString(font, "\n".join(features(groups, letters, tagged)))
     gsub = font["GSUB"].table
     learned = set(learned_pairs())
     words = (set(phrases()) | learned) - set(CUES)
     print(len(words), "phrases including", len(learned), "scored pairs")
     lookups = gsub.LookupList.Lookup
     assert lookups[0].LookupType == 1
-    gsub.FeatureList.FeatureRecord[0].Feature.LookupListIndex.insert(1, len(lookups))
-    lookups.append(
-        dictionary(font, groups, words, letters | {g + ".flag" for g in letters})
+    # Shapers apply feature lookups in LookupList order. Keep the two nested
+    # actions first, then run each prefix test, exact match and cleanup in turn.
+    paint, contrast, keep, identity = lookups
+    keep.SubTable[0].SubstLookupRecord[0].LookupListIndex = 1
+    lookups[:] = [paint, identity]
+    mapping = paint.SubTable[0].mapping
+    mapping.update({alias: mapping[g] for g, alias in tagged.items()})
+    starts = set(CUES) | {prefix for prefix, _, _ in contrasts()}
+    prefixes = {s[:8]: len(lookups) for s in starts}
+    lookups.append(single(tagged))
+    tests = [
+        candidates(font, groups, letters | set(tagged.values()), prefixes),
+        contrast,
+        single({v: k for k, v in tagged.items()}),
+    ]
+    tests.extend(
+        dictionary(
+            font, groups, words, letters | {g + ".flag" for g in letters}, lookups
+        )
     )
+    tests.append(keep)
+    gsub.FeatureList.FeatureRecord[0].Feature.LookupListIndex = list(
+        range(len(lookups), len(lookups) + len(tests))
+    )
+    lookups.extend(tests)
     model = json.loads((source / "model.json").read_text())
     rank = json.loads((source / "rank.json").read_text())
     previous = json.loads((source.parent / "training/v2.json").read_text())
