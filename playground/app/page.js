@@ -88,8 +88,8 @@ export default function Playground() {
         updated.title = (next.title || 'Untitled') + ' (copy)';
         if (stored) list = [stored, ...list];
       }
-      localStorage.setItem(prefix + next.id, JSON.stringify(updated));
-      localStorage.setItem(current, next.id);
+      localStorage.setItem(prefix + updated.id, JSON.stringify(updated));
+      localStorage.setItem(current, updated.id);
       setError('');
     } catch {
       setError('Storage unavailable. Export to keep your work.');

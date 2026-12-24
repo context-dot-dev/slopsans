@@ -4,13 +4,62 @@ from io import BytesIO
 from pathlib import Path
 import sys
 from PIL import Image
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 url = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:3219"
 out = Path(".cache/playground")
 out.mkdir(exist_ok=True, parents=True)
+
+
+def concurrent_drafts(browser):
+    context = browser.new_context(viewport={"width": 1280, "height": 1800})
+    first = context.new_page()
+    second = context.new_page()
+    try:
+        first.goto(url)
+        title = first.get_by_label("Document title")
+        body = first.get_by_role("textbox", name="Document body")
+        title.fill("Concurrent draft")
+        body.fill("Initial version")
+        first.wait_for_function("""() => {
+            const draft = JSON.parse(localStorage.getItem('slop.draft.' + localStorage.getItem('slop.current')));
+            return draft?.title === 'Concurrent draft'
+                && draft.content.content[0].content[0].text === 'Initial version';
+        }""")
+        second.goto(url)
+        other_title = second.get_by_label("Document title")
+        other_body = second.get_by_role("textbox", name="Document body")
+        expect(other_title).to_have_value("Concurrent draft")
+        expect(other_body).to_have_text("Initial version")
+        body.fill("Version A")
+        first.wait_for_function("""() => {
+            const draft = JSON.parse(localStorage.getItem('slop.draft.' + localStorage.getItem('slop.current')));
+            return draft?.content.content[0].content[0].text === 'Version A';
+        }""")
+        other_body.fill("Version B")
+        expect(other_title).to_have_value("Concurrent draft (copy)")
+        second.reload()
+        expect(other_title).to_have_value("Concurrent draft (copy)")
+        expect(other_body).to_have_text("Version B")
+        second.get_by_role("button", name="Drafts", exact=True).click()
+        original = second.get_by_role("button", name="Concurrent draft", exact=True)
+        copy = second.get_by_role("button", name="Concurrent draft (copy)", exact=True)
+        expect(original).to_be_visible()
+        expect(copy).to_be_visible()
+        original.click()
+        expect(other_title).to_have_value("Concurrent draft")
+        expect(other_body).to_have_text("Version A")
+        second.get_by_role("button", name="Drafts", exact=True).click()
+        copy.click()
+        expect(other_title).to_have_value("Concurrent draft (copy)")
+        expect(other_body).to_have_text("Version B")
+    finally:
+        context.close()
+
+
 with sync_playwright() as pw:
     browser = pw.chromium.launch(channel="chrome")
+    concurrent_drafts(browser)
     page = browser.new_page(permissions=["clipboard-read", "clipboard-write"])
     page.set_default_timeout(5500)
     page.goto(url)
