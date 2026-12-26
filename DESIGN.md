@@ -58,6 +58,8 @@ for setname in blind validation final release unseen extra
 do
   python eval/check.py dist/SlopSans.ttf --"$setname"
 done
+python build.py --monochrome --out-dir .cache/monochrome
+python eval/monochrome.py
 ```
 
 For the full comparison, the corpus scripts download pinned benchmark inputs. Saved EcoGPT probabilities are checked against the ordered input hashes. The score check compares Python, TTF in HarfBuzz, and WOFF2 in Chrome.
