@@ -47,6 +47,12 @@ The font does this with OpenType contextual alternates. The editor saves drafts 
 
 Chrome on macOS is the tested reference. Some apps disable contextual alternates, split phrases at line breaks, or display the underline in monochrome.
 
+On renderers where `COLR` foreground colors fail (such as Android 11 dark mode), build a monochrome variant without `COLR`/`CPAL` tables so both text and squiggly underlines inherit the host foreground color:
+
+```sh
+python build.py --monochrome
+```
+
 ## Run locally
 
 For the Next.js editor, run these commands from the repository root with Node.js 24.

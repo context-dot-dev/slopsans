@@ -1,3 +1,4 @@
+import argparse
 import json
 import re
 import shutil
@@ -19,7 +20,6 @@ from positioning import compile_score
 
 source = Path("source")
 out = Path("dist")
-out.mkdir(exist_ok=True)
 
 
 def learned_pairs():
@@ -50,29 +50,35 @@ def phrases():
             yield "".join(combination)
 
 
-def set_names(font):
+def set_names(font, monochrome=False):
     names = font["name"]
     names.names = [n for n in names.names if n.nameID in (0, 13, 14)]
+    family = "Slop Sans Monochrome" if monochrome else "Slop Sans"
+    postscript = "SlopSansMonochrome-Regular" if monochrome else "SlopSans-Regular"
     for i, value in {
-        1: "Slop Sans",
+        1: family,
         2: "Regular",
-        3: "Slop Sans Regular 3.100",
-        4: "Slop Sans Regular",
+        3: f"{family} Regular 3.100",
+        4: f"{family} Regular",
         5: "Version 3.100",
-        6: "SlopSans-Regular",
+        6: postscript,
         10: "Passage scorer distilled from DualDet-v3-9B by EcoGPT https://ecogpt.com https://huggingface.co/ecogpt/dualdet-v3-9b",
     }.items():
         names.setName(value, i, 3, 1, 0x409)
 
 
-def underlines(font, glyphs):
+def underlines(font, glyphs, color=True):
     glyf = font["glyf"]
     # Use foreground layers for both states so Chrome rasterizes them at the same weight.
-    layers = {
-        g: [(g, 0xFFFF)]
-        for g in set(font.getBestCmap().values())
-        if glyf[g].numberOfContours
-    }
+    layers = (
+        {
+            g: [(g, 0xFFFF)]
+            for g in set(font.getBestCmap().values())
+            if glyf[g].numberOfContours
+        }
+        if color
+        else None
+    )
     for name in sorted(glyphs):
         width, bearing = font["hmtx"][name]
         pen = TTGlyphPen(None)
@@ -97,16 +103,20 @@ def underlines(font, glyphs):
         glyf[rule] = pen.glyph()
         font["hmtx"][rule] = width, 0
         pen = TTGlyphPen(glyf)
-        layers[flag] = []
+        if color:
+            layers[flag] = []
         if name != "space":
             pen.addComponent(name, (1, 0, 0, 1, 0, 0))
-            layers[flag].append((name, 0xFFFF))
+            if color:
+                layers[flag].append((name, 0xFFFF))
         pen.addComponent(rule, (1, 0, 0, 1, 0, 0))
         glyf[flag] = pen.glyph()
         font["hmtx"][flag] = width, min(0, bearing)
-        layers[flag].append((rule, 0))
-    font["COLR"] = buildCOLR(layers, version=0)
-    font["CPAL"] = buildCPAL([[(0.98, 0.17, 0.25, 1.0)]])
+        if color:
+            layers[flag].append((rule, 0))
+    if color:
+        font["COLR"] = buildCOLR(layers, version=0)
+        font["CPAL"] = buildCPAL([[(0.98, 0.17, 0.25, 1.0)]])
 
 
 def record(index, lookup=0):
@@ -354,13 +364,28 @@ def features(groups, letters, tags):
     yield "feature calt { lookup KeepContext { sub @run @run' by @run; } KeepContext; } calt;"
 
 
-def main():
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Build Slop Sans font files.")
+    parser.add_argument(
+        "--monochrome",
+        action="store_true",
+        help="Omit COLR/CPAL tables so glyphs and underlines inherit the text color.",
+    )
+    parser.add_argument(
+        "--out-dir",
+        type=Path,
+        default=out,
+        help="Directory for built font files (default: dist).",
+    )
+    args = parser.parse_args(argv)
+    target = args.out_dir
+    target.mkdir(parents=True, exist_ok=True)
     font = TTFont(source / "inter-regular.ttf", recalcTimestamp=False)
     design(font)
     original, gdef = font["GPOS"], font["GDEF"]
     for tag in ("GSUB", "GPOS", "STAT"):
         del font[tag]
-    set_names(font)
+    set_names(font, monochrome=args.monochrome)
     cmap = font.getBestCmap()
     groups = {
         c: sorted({cmap[ord(v)] for v in variants})
@@ -369,7 +394,7 @@ def main():
         + [("'", "'’")]
     }
     letters = {g for c in ascii_lowercase for g in groups[c]}
-    underlines(font, set().union(*groups.values()))
+    underlines(font, set().union(*groups.values()), color=not args.monochrome)
     tagged = tag_letters(font, letters, "")
     font.getReverseGlyphMap(rebuild=True)
     addOpenTypeFeaturesFromString(font, "\n".join(features(groups, letters, tagged)))
@@ -413,17 +438,19 @@ def main():
     compile_score(font, previous["weights"], "ss02")
     compile_score(font, rank["weights"], "ss03")
     font["head"].fontRevision = 3.10
-    demo = out / "index.html"
-    html = demo.read_text()
-    for key, params in [("font", model), ("conservative", previous), ("rank", rank)]:
-        html = re.sub(
-            rf"{key}Cutoff = -?\d+", f"{key}Cutoff = {params['threshold']}", html
-        )
-    demo.write_text(html)
-    font.save(out / "SlopSans.ttf")
+    demo = target / "index.html"
+    if not args.monochrome and demo.exists():
+        html = demo.read_text()
+        for key, params in [("font", model), ("conservative", previous), ("rank", rank)]:
+            html = re.sub(
+                rf"{key}Cutoff = -?\d+", f"{key}Cutoff = {params['threshold']}", html
+            )
+        demo.write_text(html)
+    stem = "SlopSans-Monochrome" if args.monochrome else "SlopSans"
+    font.save(target / f"{stem}.ttf")
     font.flavor = "woff2"
-    font.save(out / "SlopSans.woff2")
-    shutil.copy(source / "Inter-OFL.txt", out / "OFL.txt")
+    font.save(target / f"{stem}.woff2")
+    shutil.copy(source / "Inter-OFL.txt", target / "OFL.txt")
 
 
 if __name__ == "__main__":
